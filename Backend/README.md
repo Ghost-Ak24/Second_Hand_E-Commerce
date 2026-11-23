@@ -28,6 +28,16 @@ Spring Boot + Spring Security + JWT + JPA/Hibernate + MySQL + ModelMapper + Lomb
    `mvn spring-boot:run`
 5. Seed categories using `database/seed.sql` after the application has created tables.
 
+## Semantic search
+Set `GEMINI_API_KEY` in the backend environment. Optionally set `GEMINI_MODEL`
+to prefer one model and `GEMINI_FALLBACK_MODELS` to configure a comma-separated
+fallback order.
+
+Gemini receives the search text and the product table schema, then returns a
+read-only SQL query. The backend validates that query and tries the configured
+models in order if a model returns an error. If Gemini is unavailable or returns
+invalid SQL, product search uses the existing MySQL title search.
+
 ## Important
 This project intentionally stores image URLs in MySQL rather than image bytes.
 For the final deployed version, upload images to Cloudinary (or S3) and store only their URLs/keys.

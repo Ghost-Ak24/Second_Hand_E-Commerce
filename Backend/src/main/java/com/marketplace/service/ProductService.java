@@ -20,6 +20,7 @@ public class ProductService {
     private final CategoryRepository categoryRepository;
     private final UserRepository userRepository;
     private final ModelMapper modelMapper;
+    private final SemanticSearchService semanticSearchService;
 
     @Transactional
     public ProductResponse create(ProductRequest request, String email) {
@@ -56,8 +57,28 @@ public class ProductService {
         );
 
         String cleanKeyword = (keyword == null || keyword.isBlank()) ? null : keyword.trim();
+        if (cleanKeyword != null) {
+            List<Product> semanticResults = semanticSearchService.search(cleanKeyword, categoryId);
+            if (!semanticResults.isEmpty()) {
+                return toPage(semanticResults, pageable);
+            }
+        }
+
         return productRepository.search(cleanKeyword, categoryId, ProductStatus.AVAILABLE, pageable)
                 .map(this::toResponse);
+    }
+
+    private Page<ProductResponse> toPage(List<Product> products, PageRequest pageable) {
+        List<ProductResponse> rankedProducts = products.stream()
+                .map(this::toResponse)
+                .toList();
+
+        int from = Math.min((int) pageable.getOffset(), rankedProducts.size());
+        int to = Math.min(from + pageable.getPageSize(), rankedProducts.size());
+        return new PageImpl<>(
+                rankedProducts.subList(from, to),
+                pageable,
+                rankedProducts.size());
     }
 
     @Transactional

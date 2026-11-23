@@ -8,6 +8,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.*;
 import org.springframework.data.repository.query.Param;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface ProductRepository extends JpaRepository<Product, Long> {
@@ -26,6 +27,13 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
                          @Param("categoryId") Long categoryId,
                          @Param("status") ProductStatus status,
                          Pageable pageable);
+
+    @EntityGraph(attributePaths = {"seller", "category", "images"})
+    List<Product> findTop100ByStatusOrderByCreatedAtDesc(ProductStatus status);
+
+    @EntityGraph(attributePaths = {"seller", "category", "images"})
+    List<Product> findTop100ByStatusAndCategory_IdOrderByCreatedAtDesc(
+            ProductStatus status, Long categoryId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT p FROM Product p WHERE p.id = :id")
