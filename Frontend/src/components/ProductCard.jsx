@@ -1,70 +1,66 @@
-import { Heart } from "lucide-react";
+import { Heart, ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useState } from "react";
 import { api } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
+
 export default function ProductCard({ product, wished = false, onWishChange }) {
-  const { user } = useAuth(),
-    [busy, setBusy] = useState(false),
-    img = product.imageUrls?.[0];
-  async function toggle(e) {
-    e.preventDefault();
-    e.stopPropagation();
+  const { user } = useAuth();
+  const [busy, setBusy] = useState(false);
+  const [imageFailed, setImageFailed] = useState(false);
+  const img = product.imageUrls?.[0];
+
+  async function toggle(event) {
+    event.preventDefault();
+    event.stopPropagation();
     if (!user) return;
     setBusy(true);
     try {
       if (wished) await api.removeWishlist(product.id);
       else await api.addWishlist(product.id);
       onWishChange?.(!wished);
-    } catch (e) {
-      alert(e.message);
+    } catch (error) {
+      alert(error.message);
     } finally {
       setBusy(false);
     }
   }
+
   return (
-    <Link
-      to={`/products/${product.id}`}
-      className="card-hover overflow-hidden rounded-2xl border border-slate-200 bg-white"
-    >
-      <div className="relative aspect-[4/3] bg-slate-100">
-        {img ? (
-          <img
-            src={img}
-            alt={product.title}
-            className="h-full w-full object-cover"
-          />
+    <Link to={`/products/${product.id}`} className="card-hover image-zoom group overflow-hidden rounded-[16px] border border-[var(--border)] bg-[var(--surface)]">
+      <div className="relative aspect-[4/3] overflow-hidden bg-[#0d1311]">
+        {img && !imageFailed ? (
+          <img src={img} alt={product.title} loading="lazy" onError={() => setImageFailed(true)} className="h-full w-full object-cover" />
         ) : (
-          <div className="grid h-full place-items-center text-sm text-slate-400">
-            No image
-          </div>
+          <div className="grid h-full place-items-center text-xs font-bold uppercase tracking-[0.18em] text-[var(--muted)]">No image</div>
         )}
         {user && (
           <button
             disabled={busy}
             onClick={toggle}
-            className={`absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full bg-white/90 ${wished ? "text-rose-500" : "text-slate-500"}`}
+            className={`icon-button absolute right-3 top-3 z-10 ${wished ? "border-[rgba(251,113,133,.35)] text-[#fb7185]" : "text-[var(--muted)]"}`}
+            aria-label={wished ? "Remove from wishlist" : "Add to wishlist"}
           >
             <Heart size={17} fill={wished ? "currentColor" : "none"} />
           </button>
         )}
-        <span className="absolute bottom-3 left-3 rounded-full bg-slate-900/85 px-2.5 py-1 text-[11px] font-bold text-white">
-          {product.productCondition?.replace("_", " ")}
-        </span>
+        {product.status && product.status !== "AVAILABLE" && (
+          <span className="absolute bottom-3 left-3 rounded-full border border-[var(--border)] bg-[#090d0c]/85 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-[var(--text)]">
+            {product.status}
+          </span>
+        )}
       </div>
       <div className="p-4">
-        <div className="flex justify-between gap-3">
-          <h3 className="truncate font-bold">{product.title}</h3>
-          <b className="shrink-0 text-indigo-600">
-            ₹{Number(product.price).toLocaleString("en-IN")}
-          </b>
+        <div className="flex items-start justify-between gap-3">
+          <h3 className="line-clamp-1 text-[15px] font-bold">{product.title}</h3>
+          <ArrowUpRight size={16} className="shrink-0 text-[var(--muted)] transition group-hover:text-[var(--mint)]" />
         </div>
-        <p className="mt-2 line-clamp-2 text-sm leading-5 text-slate-500">
-          {product.description}
+        <p className="mt-2 text-xl font-black tracking-tight text-[var(--mint)]">
+          ₹{Number(product.price).toLocaleString("en-IN")}
         </p>
-        <div className="mt-4 flex justify-between text-xs text-slate-400">
-          <span>{product.categoryName}</span>
-          <span>by {product.sellerName}</span>
+        <div className="mt-4 flex items-center justify-between gap-3 border-t border-[var(--border)] pt-3 text-[11px] font-semibold text-[var(--muted)]">
+          <span className="truncate">{product.categoryName || "Uncategorized"}</span>
+          <span className="truncate">{product.productCondition?.replaceAll("_", " ")}</span>
         </div>
       </div>
     </Link>

@@ -10,7 +10,13 @@ export function AuthProvider({ children }) {
     }
   });
   useEffect(() => {
-    const f = () => logout();
+    const f = () => {
+      sessionStorage.setItem(
+        "auth:expired",
+        "Your session expired. Please log in again to continue."
+      );
+      logout();
+    };
     window.addEventListener("auth:expired", f);
     return () => window.removeEventListener("auth:expired", f);
   }, []);

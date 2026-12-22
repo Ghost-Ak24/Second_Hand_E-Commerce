@@ -1,50 +1,49 @@
 import { useEffect, useState } from "react";
+import { Plus, Tags } from "lucide-react";
 import { api } from "../lib/api";
+import Loader from "../components/Loader";
+
 export default function AdminCategories() {
-  const [c, setC] = useState([]),
-    [name, setName] = useState(""),
-    [e, setE] = useState("");
+  const [categories, setCategories] = useState([]);
+  const [name, setName] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+
   async function load() {
-    setC(await api.getCategories());
+    try { setCategories(await api.getCategories()); }
+    catch (loadError) { setError(loadError.message); }
+    finally { setLoading(false); }
   }
-  useEffect(() => {
-    load();
-  }, []);
-  async function add(x) {
-    x.preventDefault();
-    try {
-      await api.createCategory({ name });
-      setName("");
-      load();
-    } catch (x) {
-      setE(x.message);
-    }
+
+  useEffect(() => { load(); }, []);
+
+  async function add(event) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    try { await api.createCategory({ name }); setName(""); await load(); }
+    catch (createError) { setError(createError.message); }
+    finally { setBusy(false); }
   }
+
+  if (loading) return <Loader />;
+
   return (
-    <div className="container-page max-w-2xl py-10">
-      <p className="text-sm font-bold text-indigo-600">Admin</p>
-      <h1 className="text-3xl font-black">Categories</h1>
+    <div className="container-page max-w-3xl py-10 sm:py-14">
+      <p className="text-xs font-black uppercase tracking-[0.18em] text-[var(--mint)]">Admin</p>
+      <h1 className="mt-2 text-4xl font-black tracking-tight">Categories</h1>
+      <p className="mt-3 text-sm text-[var(--muted)]">Manage the categories used by marketplace listings.</p>
       <form onSubmit={add} className="mt-7 flex gap-2">
-        <input
-          required
-          className="field"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="New category"
-        />
-        <button className="rounded-xl bg-slate-900 px-5 font-bold text-white">
-          Add
-        </button>
+        <input required className="field" value={name} onChange={(event) => setName(event.target.value)} placeholder="New category" />
+        <button disabled={busy} className="btn-primary shrink-0"><Plus size={17} /> <span className="hidden sm:inline">Add category</span></button>
       </form>
-      {e && <p className="mt-3 text-rose-600">{e}</p>}
-      <div className="mt-7 space-y-2">
-        {c.map((x) => (
-          <div
-            key={x.id}
-            className="flex justify-between rounded-xl border bg-white p-4"
-          >
-            <b>{x.name}</b>
-            <span className="text-slate-400">#{x.id}</span>
+      {error && <p className="mt-3 text-sm text-[#fda4af]">{error}</p>}
+      <div className="mt-7 grid gap-3 sm:grid-cols-2">
+        {categories.map((category) => (
+          <div key={category.id} className="surface flex items-center justify-between rounded-[12px] p-4">
+            <div className="flex items-center gap-3"><span className="grid h-9 w-9 place-items-center rounded-[9px] border border-[var(--border)]"><Tags size={16} className="text-[var(--mint)]" /></span><b>{category.name}</b></div>
+            <span className="text-xs font-bold text-[var(--muted)]">#{category.id}</span>
           </div>
         ))}
       </div>

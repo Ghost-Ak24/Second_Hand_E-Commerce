@@ -1,2 +1,55 @@
-import { useEffect, useState } from "react"; import { api } from "../lib/api";import ProductCard from"../components/ProductCard"; import Loader from"../components/Loader";
-export default function Wishlist() { const [ps, setPs] = useState([]), [loading, setLoading] = useState(true); async function load() { setLoading(true); try { const ids = await api.getWishlist(); setPs((await Promise.all(ids.map(id => api.getProduct(id).catch(() => null)))).filter(Boolean)) } finally { setLoading(false) } } useEffect(() => { load() }, []); if (loading) return <Loader />; return <div className="container-page py-10"><p className="text-sm font-bold text-indigo-600">Saved for later</p><h1 className="mt-1 text-3xl font-black">Wishlist</h1>{ps.length ? <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{ps.map(p => <ProductCard key={p.id} product={p} wished onWishChange={load} />)}</div> : <div className="mt-10 rounded-3xl border border-dashed bg-white py-20 text-center"><b>Your wishlist is empty</b></div>}</div> }
+import { useEffect, useState } from "react";
+import { Heart, ArrowRight } from "lucide-react";
+import { Link } from "react-router-dom";
+import { api } from "../lib/api";
+import ProductCard from "../components/ProductCard";
+import Loader from "../components/Loader";
+
+export default function Wishlist() {
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  async function load() {
+    setLoading(true);
+    setError("");
+    try {
+      const ids = await api.getWishlist();
+      const items = await Promise.all(ids.map((id) => api.getProduct(id).catch(() => null)));
+      setProducts(items.filter(Boolean));
+    } catch (loadError) {
+      setError(loadError.message || "Unable to load wishlist.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => { load(); }, []);
+  if (loading) return <Loader />;
+
+  return (
+    <div className="container-page py-10 sm:py-14">
+      <p className="text-xs font-black uppercase tracking-[0.18em] text-[var(--mint)]">Saved for later</p>
+      <h1 className="mt-2 text-4xl font-black tracking-tight">Wishlist</h1>
+      {error ? (
+        <div className="mt-8 rounded-[16px] border border-[rgba(251,113,133,.22)] py-16 text-center">
+          <p className="text-[#fda4af]">{error}</p>
+          <button onClick={load} className="btn-secondary mt-5">Retry</button>
+        </div>
+      ) : products.length ? (
+        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {products.map((product) => (
+            <ProductCard key={product.id} product={product} wished onWishChange={load} />
+          ))}
+        </div>
+      ) : (
+        <div className="mt-10 rounded-[18px] border border-dashed border-[var(--border)] py-20 text-center">
+          <Heart className="mx-auto text-[var(--muted)]" size={38} />
+          <h2 className="mt-5 text-xl font-bold">Your wishlist is empty</h2>
+          <p className="mt-2 text-sm text-[var(--muted)]">Save items you want to revisit.</p>
+          <Link to="/products" className="btn-primary mt-6">Explore listings <ArrowRight size={16} /></Link>
+        </div>
+      )}
+    </div>
+  );
+}

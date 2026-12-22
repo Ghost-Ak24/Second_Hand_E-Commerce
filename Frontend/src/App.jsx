@@ -47,7 +47,8 @@ export default function App() {
                             <Route path="/wishlist" element={<Wishlist />} />
                             <Route path="/profile" element={<Profile />} />
 
-                            {/* Admin */}
+                        </Route>
+                        <Route element={<ProtectedRoute adminOnly />}>
                             <Route path="/admin/categories" element={<AdminCategories />} />
                         </Route>
 

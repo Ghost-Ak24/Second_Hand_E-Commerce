@@ -57,7 +57,7 @@ async function request(path, options = {}) {
   // Handle errors
   if (!response.ok) {
     // JWT expired / invalid
-    if (response.status === 401) {
+    if (response.status === 401 && token && !path.startsWith("/auth/")) {
       window.dispatchEvent(new Event("auth:expired"));
     }
 

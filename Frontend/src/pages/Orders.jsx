@@ -1,891 +1,157 @@
-import {
-  CheckCircle2,
-  Clock3,
-  Mail,
-  Phone,
-  Star,
-  XCircle,
-  ShoppingBag,
-  Package,
-} from "lucide-react";
-
 import { useEffect, useState } from "react";
+import { CheckCircle2, Clock3, Mail, Star, XCircle, ShoppingBag, Package } from "lucide-react";
 import { api } from "../lib/api";
-import { useAuth } from "../context/AuthContext";
 import Loader from "../components/Loader";
 
-
 export default function Orders() {
-
-  const { user } = useAuth();
-
   const [orders, setOrders] = useState([]);
   const [sellingOrders, setSellingOrders] = useState([]);
-
   const [activeTab, setActiveTab] = useState("purchases");
-
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(null);
-
   const [error, setError] = useState("");
-
   const [selectedOrder, setSelectedOrder] = useState(null);
+  const [review, setReview] = useState({ rating: 5, comment: "" });
 
-  const [form, setForm] = useState({
-    rating: 5,
-    comment: "",
-  });
-
-
-  /*
-   * ============================================================
-   * LOAD BUYER + SELLER ORDERS
-   * ============================================================
-   */
   async function loadOrders() {
-
     try {
-
       setLoading(true);
       setError("");
-
-      const [buyerOrders, sellerOrders] = await Promise.all([
-        api.myOrders(),
-        api.sellingOrders(),
-      ]);
-
+      const [buyerOrders, sellerOrders] = await Promise.all([api.myOrders(), api.sellingOrders()]);
       setOrders(buyerOrders || []);
       setSellingOrders(sellerOrders || []);
-
-    } catch (e) {
-
-      setError(
-        e.message || "Unable to load orders"
-      );
-
-    } finally {
-
-      setLoading(false);
-
-    }
+    } catch (loadError) { setError(loadError.message || "Unable to load orders"); }
+    finally { setLoading(false); }
   }
 
+  useEffect(() => { loadOrders(); }, []);
 
-  useEffect(() => {
-
-    loadOrders();
-
-  }, []);
-
-
-  /*
-   * ============================================================
-   * SELLER ACCEPTS REQUEST
-   * ============================================================
-   *
-   * PENDING
-   *    ↓
-   * ACCEPTED
-   *
-   * Product:
-   * RESERVED -> SOLD
-   */
   async function acceptOrder(orderId) {
-
-    const confirmed =
-      window.confirm(
-        "Accept this buyer's purchase request?"
-      );
-
-    if (!confirmed) {
-      return;
-    }
-
-    try {
-
-      setActionLoading(orderId);
-      setError("");
-
-      await api.acceptOrder(orderId);
-
-      await loadOrders();
-
-      alert(
-        "Buyer accepted. The item is now sold."
-      );
-
-    } catch (e) {
-
-      alert(
-        e.message || "Unable to accept order"
-      );
-
-    } finally {
-
-      setActionLoading(null);
-
-    }
+    if (!window.confirm("Accept this buyer's purchase request?")) return;
+    try { setActionLoading(orderId); await api.acceptOrder(orderId); await loadOrders(); }
+    catch (actionError) { setError(actionError.message || "Unable to accept order"); }
+    finally { setActionLoading(null); }
   }
 
-
-  /*
-   * ============================================================
-   * SELLER REJECTS REQUEST
-   * ============================================================
-   *
-   * PENDING
-   *    ↓
-   * REJECTED
-   *
-   * Product:
-   * RESERVED -> AVAILABLE
-   */
   async function rejectOrder(orderId) {
-
-    const confirmed =
-      window.confirm(
-        "Reject this buyer's purchase request?"
-      );
-
-    if (!confirmed) {
-      return;
-    }
-
-    try {
-
-      setActionLoading(orderId);
-      setError("");
-
-      await api.rejectOrder(orderId);
-
-      await loadOrders();
-
-      alert(
-        "Buyer rejected. The item is live again."
-      );
-
-    } catch (e) {
-
-      alert(
-        e.message || "Unable to reject order"
-      );
-
-    } finally {
-
-      setActionLoading(null);
-
-    }
+    if (!window.confirm("Reject this buyer's purchase request?")) return;
+    try { setActionLoading(orderId); await api.rejectOrder(orderId); await loadOrders(); }
+    catch (actionError) { setError(actionError.message || "Unable to reject order"); }
+    finally { setActionLoading(null); }
   }
 
-
-  /*
-   * ============================================================
-   * REVIEW
-   * ============================================================
-   */
-  async function submitReview(e) {
-
-    e.preventDefault();
-
-    if (!selectedOrder) {
-      return;
-    }
-
+  async function submitReview(event) {
+    event.preventDefault();
+    if (!selectedOrder) return;
     try {
-
-      await api.createReview({
-        orderId: selectedOrder.id,
-        rating: Number(form.rating),
-        comment: form.comment,
-      });
-
+      await api.createReview({ orderId: selectedOrder.id, rating: Number(review.rating), comment: review.comment });
       setSelectedOrder(null);
-
-      setForm({
-        rating: 5,
-        comment: "",
-      });
-
-      alert("Review submitted successfully.");
-
-    } catch (e) {
-
-      alert(
-        e.message || "Unable to submit review"
-      );
-
-    }
+      setReview({ rating: 5, comment: "" });
+    } catch (reviewError) { setError(reviewError.message || "Unable to submit review"); }
   }
 
-
-  /*
-   * ============================================================
-   * STATUS BADGE
-   * ============================================================
-   */
   function StatusBadge({ status }) {
-
-    if (status === "PENDING") {
-
-      return (
-        <span className="flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-700">
-
-          <Clock3 size={14} />
-
-          Pending
-
-        </span>
-      );
-    }
-
-
-    if (status === "ACCEPTED") {
-
-      return (
-        <span className="flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700">
-
-          <CheckCircle2 size={14} />
-
-          Accepted
-
-        </span>
-      );
-    }
-
-
-    if (status === "REJECTED") {
-
-      return (
-        <span className="flex items-center gap-1.5 rounded-full bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-600">
-
-          <XCircle size={14} />
-
-          Rejected
-
-        </span>
-      );
-    }
-
-
-    return (
-      <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-600">
-
-        {status}
-
-      </span>
-    );
+    const styles = status === "PENDING"
+      ? "border-[rgba(251,191,36,.18)] bg-[rgba(251,191,36,.06)] text-[#fde68a]"
+      : status === "ACCEPTED"
+        ? "border-[rgba(82,229,160,.18)] bg-[rgba(82,229,160,.06)] text-[var(--mint)]"
+        : "border-[rgba(251,113,133,.18)] bg-[rgba(251,113,133,.06)] text-[#fda4af]";
+    const Icon = status === "PENDING" ? Clock3 : status === "ACCEPTED" ? CheckCircle2 : XCircle;
+    return <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-black ${styles}`}><Icon size={14} /> {status}</span>;
   }
 
+  if (loading) return <Loader />;
 
-  /*
-   * ============================================================
-   * LOADING
-   * ============================================================
-   */
-  if (loading) {
-    return <Loader />;
-  }
-
-
-  /*
-   * ============================================================
-   * PAGE
-   * ============================================================
-   */
   return (
+    <div className="container-page py-10 sm:py-14">
+      <p className="text-xs font-black uppercase tracking-[0.18em] text-[var(--mint)]">Your activity</p>
+      <h1 className="mt-2 text-4xl font-black tracking-tight">Orders</h1>
+      <p className="mt-3 text-sm text-[var(--muted)]">Manage purchases and selling requests.</p>
+      {error && <div className="mt-5 rounded-[12px] border border-[rgba(251,113,133,.22)] bg-[rgba(251,113,133,.05)] p-3 text-sm text-[#fda4af]">{error}</div>}
 
-    <div className="container-page py-10">
-
-
-      {/* ======================================================
-          HEADER
-          ====================================================== */}
-
-      <p className="text-sm font-bold text-indigo-600">
-
-        Your activity
-
-      </p>
-
-      <h1 className="mt-1 text-3xl font-black">
-
-        Orders
-
-      </h1>
-
-      <p className="mt-2 text-slate-500">
-
-        Manage your purchases and selling requests.
-
-      </p>
-
-
-      {/* ======================================================
-          ERROR
-          ====================================================== */}
-
-      {error && (
-
-        <div className="mt-5 rounded-xl bg-rose-50 p-4 text-sm text-rose-600">
-
-          {error}
-
-        </div>
-
-      )}
-
-
-      {/* ======================================================
-          TABS
-          ====================================================== */}
-
-      <div className="mt-8 flex w-full max-w-xl rounded-2xl bg-slate-100 p-1">
-
-        <button
-          onClick={() => setActiveTab("purchases")}
-          className={`flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold transition ${
-            activeTab === "purchases"
-              ? "bg-white text-slate-900 shadow-sm"
-              : "text-slate-500 hover:text-slate-900"
-          }`}
-        >
-
-          <ShoppingBag size={17} />
-
-          My Purchases
-
-        </button>
-
-
-        <button
-          onClick={() => setActiveTab("selling")}
-          className={`flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold transition ${
-            activeTab === "selling"
-              ? "bg-white text-slate-900 shadow-sm"
-              : "text-slate-500 hover:text-slate-900"
-          }`}
-        >
-
-          <Package size={17} />
-
-          Selling Requests
-
-        </button>
-
+      <div className="mt-8 flex max-w-md rounded-[12px] border border-[var(--border)] p-1">
+        <button onClick={() => setActiveTab("purchases")} className={`flex flex-1 items-center justify-center gap-2 rounded-[9px] px-4 py-3 text-sm font-bold ${activeTab === "purchases" ? "bg-[var(--surface-2)] text-[var(--text)]" : "text-[var(--muted)]"}`}><ShoppingBag size={16} /> Purchases</button>
+        <button onClick={() => setActiveTab("selling")} className={`flex flex-1 items-center justify-center gap-2 rounded-[9px] px-4 py-3 text-sm font-bold ${activeTab === "selling" ? "bg-[var(--surface-2)] text-[var(--text)]" : "text-[var(--muted)]"}`}><Package size={16} /> Selling</button>
       </div>
 
-
-      {/* ======================================================
-          BUYER ORDERS
-          ====================================================== */}
-
       {activeTab === "purchases" && (
-
         <section className="mt-6">
-
-
           {orders.length === 0 ? (
-
-            <div className="rounded-3xl border border-dashed bg-white py-20 text-center">
-
-              <ShoppingBag
-                className="mx-auto text-slate-300"
-                size={40}
-              />
-
-              <b className="mt-4 block">
-
-                No purchases yet
-
-              </b>
-
-              <p className="mt-1 text-sm text-slate-400">
-
-                Items you request to buy will appear here.
-
-              </p>
-
-            </div>
-
+            <EmptyState Icon={ShoppingBag} title="No purchases yet" copy="Items you request to buy will appear here." />
           ) : (
-
-            <div className="space-y-4">
-
+            <div className="space-y-3">
               {orders.map((order) => (
-
-                <div
-                  key={order.id}
-                  className="rounded-2xl border bg-white p-5 shadow-sm"
-                >
-
-
-                  {/* Order header */}
-
-                  <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-
-                    <div>
-
-                      <p className="text-xs font-bold text-slate-400">
-
-                        ORDER #{order.id}
-
-                      </p>
-
-                      <h2 className="mt-1 text-lg font-bold">
-
-                        {order.productTitle}
-
-                      </h2>
-
-                      <p className="mt-1 text-sm text-slate-500">
-
-                        ₹
-                        {Number(
-                          order.amount
-                        ).toLocaleString("en-IN")}
-
-                      </p>
-
-                    </div>
-
-
-                    <StatusBadge
-                      status={order.status}
-                    />
-
+                <article key={order.id} className="surface rounded-[16px] p-5">
+                  <div className="flex items-start justify-between gap-4">
+                    <div><p className="text-[10px] font-black uppercase tracking-wider text-[var(--muted)]">Order #{order.id}</p><h2 className="mt-1 text-lg font-black">{order.productTitle}</h2><p className="mt-1 font-bold text-[var(--mint)]">₹{Number(order.amount).toLocaleString("en-IN")}</p></div>
+                    <StatusBadge status={order.status} />
                   </div>
-
-
-                  {/* Seller information */}
-
-                  <div className="mt-5 rounded-2xl bg-slate-50 p-4">
-
-                    <p className="text-xs font-bold uppercase tracking-wide text-slate-400">
-
-                      Seller
-
-                    </p>
-
-
-                    <p className="mt-2 font-bold">
-
-                      {order.sellerName || "Seller"}
-
-                    </p>
-
-
-                    {/* Contact seller */}
-
-                    {order.status === "ACCEPTED" && (
-
-                      <div className="mt-3 flex flex-wrap gap-3">
-
-                        {order.sellerEmail && (
-
-                          <a
-                            href={`mailto:${order.sellerEmail}`}
-                            className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-sm font-bold text-slate-700 shadow-sm hover:bg-slate-100"
-                          >
-
-                            <Mail size={15} />
-
-                            Contact Seller
-
-                          </a>
-
-                        )}
-
-                      </div>
-                    )}
-
-
-                    {order.status === "PENDING" && (
-
-                      <p className="mt-2 text-sm text-slate-500">
-
-                        Waiting for the seller to accept
-                        your purchase request.
-
-                      </p>
-                    )}
-
-
-                    {order.status === "REJECTED" && (
-
-                      <p className="mt-2 text-sm text-rose-500">
-
-                        The seller rejected this request.
-                        The item may be available again.
-
-                      </p>
-                    )}
-
+                  <div className="mt-5 rounded-[12px] border border-[var(--border)] p-4">
+                    <p className="text-xs text-[var(--muted)]">Seller</p><b className="mt-1 block">{order.sellerName || "Seller"}</b>
+                    {order.status === "PENDING" && <p className="mt-2 text-sm text-[var(--muted)]">Waiting for the seller to accept or reject.</p>}
+                    {order.status === "REJECTED" && <p className="mt-2 text-sm text-[#fda4af]">The seller rejected this request.</p>}
+                    {order.status === "ACCEPTED" && order.sellerEmail && <a href={`mailto:${order.sellerEmail}`} className="mt-3 inline-flex items-center gap-2 text-sm font-bold text-[var(--mint)]"><Mail size={15} /> Contact seller</a>}
                   </div>
-
-
-                  {/* Review */}
-
-                  {order.status === "ACCEPTED" && (
-
-                    <div className="mt-4 flex justify-end">
-
-                      <button
-                        onClick={() =>
-                          setSelectedOrder(order)
-                        }
-                        className="flex items-center gap-2 rounded-xl border px-4 py-2 text-sm font-bold hover:bg-slate-50"
-                      >
-
-                        <Star
-                          size={15}
-                        />
-
-                        Review
-
-                      </button>
-
-                    </div>
-                  )}
-
-                </div>
-
+                  {order.status === "ACCEPTED" && <button onClick={() => setSelectedOrder(order)} className="btn-secondary mt-4"><Star size={15} /> Write review</button>}
+                </article>
               ))}
-
             </div>
           )}
-
         </section>
       )}
-
-
-      {/* ======================================================
-          SELLER REQUESTS
-          ====================================================== */}
 
       {activeTab === "selling" && (
-
         <section className="mt-6">
-
-
           {sellingOrders.length === 0 ? (
-
-            <div className="rounded-3xl border border-dashed bg-white py-20 text-center">
-
-              <Package
-                className="mx-auto text-slate-300"
-                size={40}
-              />
-
-              <b className="mt-4 block">
-
-                No selling requests
-
-              </b>
-
-              <p className="mt-1 text-sm text-slate-400">
-
-                Purchase requests for your products
-                will appear here.
-
-              </p>
-
-            </div>
-
+            <EmptyState Icon={Package} title="No selling requests" copy="Purchase requests for your products will appear here." />
           ) : (
-
-            <div className="space-y-4">
-
+            <div className="space-y-3">
               {sellingOrders.map((order) => (
-
-                <div
-                  key={order.id}
-                  className="rounded-2xl border bg-white p-5 shadow-sm"
-                >
-
-
-                  {/* Product information */}
-
-                  <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-
-                    <div>
-
-                      <p className="text-xs font-bold text-slate-400">
-
-                        REQUEST #{order.id}
-
-                      </p>
-
-                      <h2 className="mt-1 text-lg font-bold">
-
-                        {order.productTitle}
-
-                      </h2>
-
-                      <p className="mt-1 text-sm text-slate-500">
-
-                        ₹
-                        {Number(
-                          order.amount
-                        ).toLocaleString("en-IN")}
-
-                      </p>
-
-                    </div>
-
-
-                    <StatusBadge
-                      status={order.status}
-                    />
-
+                <article key={order.id} className="surface rounded-[16px] p-5">
+                  <div className="flex items-start justify-between gap-4">
+                    <div><p className="text-[10px] font-black uppercase tracking-wider text-[var(--muted)]">Request #{order.id}</p><h2 className="mt-1 text-lg font-black">{order.productTitle}</h2><p className="mt-1 font-bold text-[var(--mint)]">₹{Number(order.amount).toLocaleString("en-IN")}</p></div>
+                    <StatusBadge status={order.status} />
                   </div>
-
-
-                  {/* Buyer information */}
-
-                  <div className="mt-5 rounded-2xl bg-slate-50 p-4">
-
-                    <p className="text-xs font-bold uppercase tracking-wide text-slate-400">
-
-                      Buyer
-
-                    </p>
-
-
-                    <p className="mt-2 font-bold">
-
-                      {order.buyerName || "Buyer"}
-
-                    </p>
-
-
-                    {order.buyerEmail && (
-
-                      <a
-                        href={`mailto:${order.buyerEmail}`}
-                        className="mt-1 inline-flex items-center gap-2 text-sm text-indigo-600 hover:underline"
-                      >
-
-                        <Mail size={14} />
-
-                        {order.buyerEmail}
-
-                      </a>
-                    )}
-
+                  <div className="mt-5 rounded-[12px] border border-[var(--border)] p-4">
+                    <p className="text-xs text-[var(--muted)]">Buyer</p><b className="mt-1 block">{order.buyerName || "Buyer"}</b>
+                    {order.buyerEmail && <a href={`mailto:${order.buyerEmail}`} className="mt-2 inline-flex items-center gap-2 text-sm text-[var(--mint)]"><Mail size={14} /> {order.buyerEmail}</a>}
                   </div>
-
-
-                  {/* ==================================================
-                      SELLER ACTIONS
-                      ================================================== */}
-
                   {order.status === "PENDING" && (
-
-                    <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-
-                      <button
-                        disabled={
-                          actionLoading === order.id
-                        }
-                        onClick={() =>
-                          acceptOrder(order.id)
-                        }
-                        className="flex-1 rounded-xl bg-emerald-600 py-3 font-bold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-300"
-                      >
-
-                        {actionLoading === order.id
-                          ? "Processing..."
-                          : "Accept Buyer"}
-
-                      </button>
-
-
-                      <button
-                        disabled={
-                          actionLoading === order.id
-                        }
-                        onClick={() =>
-                          rejectOrder(order.id)
-                        }
-                        className="flex-1 rounded-xl border border-rose-200 py-3 font-bold text-rose-600 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-50"
-                      >
-
-                        Reject Request
-
-                      </button>
-
+                    <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+                      <button disabled={actionLoading === order.id} onClick={() => acceptOrder(order.id)} className="btn-primary flex-1">Accept buyer</button>
+                      <button disabled={actionLoading === order.id} onClick={() => rejectOrder(order.id)} className="btn-danger flex-1">Reject request</button>
                     </div>
                   )}
-
-
-                  {/* Accepted information */}
-
-                  {order.status === "ACCEPTED" && (
-
-                    <div className="mt-5 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-700">
-
-                      <div className="flex items-center gap-2 font-bold">
-
-                        <CheckCircle2 size={17} />
-
-                        Buyer accepted
-
-                      </div>
-
-                      <p className="mt-1">
-
-                        This item has been marked as sold.
-
-                      </p>
-
-                    </div>
-                  )}
-
-
-                  {/* Rejected information */}
-
-                  {order.status === "REJECTED" && (
-
-                    <div className="mt-5 rounded-xl bg-slate-50 p-4 text-sm text-slate-500">
-
-                      This request was rejected.
-                      The product is available again.
-
-                    </div>
-                  )}
-
-                </div>
-
+                  {order.status === "ACCEPTED" && <p className="mt-4 text-sm text-[var(--mint)]">This item has been marked as sold.</p>}
+                  {order.status === "REJECTED" && <p className="mt-4 text-sm text-[var(--muted)]">This request was rejected. The product is available again.</p>}
+                </article>
               ))}
-
             </div>
           )}
-
         </section>
       )}
 
-
-      {/* ======================================================
-          REVIEW MODAL
-          ====================================================== */}
-
       {selectedOrder && (
-
-        <div className="fixed inset-0 z-50 grid place-items-center bg-slate-950/40 p-4">
-
-          <form
-            onSubmit={submitReview}
-            className="w-full max-w-md rounded-3xl bg-white p-7 shadow-xl"
-          >
-
-            <h2 className="text-xl font-black">
-
-              Review {selectedOrder.productTitle}
-
-            </h2>
-
-
-            <p className="mt-1 text-sm text-slate-500">
-
-              Share your experience with this purchase.
-
-            </p>
-
-
-            {/* Rating */}
-
-            <label className="mt-5 block">
-
-              <span className="label">
-
-                Rating
-
-              </span>
-
-              <select
-                className="field mt-2"
-                value={form.rating}
-                onChange={(e) =>
-                  setForm({
-                    ...form,
-                    rating: e.target.value,
-                  })
-                }
-              >
-
-                {[5, 4, 3, 2, 1].map((n) => (
-
-                  <option
-                    key={n}
-                    value={n}
-                  >
-
-                    {n} Star{n !== 1 ? "s" : ""}
-
-                  </option>
-
-                ))}
-
-              </select>
-
-            </label>
-
-
-            {/* Comment */}
-
-            <textarea
-              required
-              rows="4"
-              className="field mt-4"
-              value={form.comment}
-              onChange={(e) =>
-                setForm({
-                  ...form,
-                  comment: e.target.value,
-                })
-              }
-              placeholder="Your experience..."
-            />
-
-
-            {/* Buttons */}
-
-            <div className="mt-4 flex gap-2">
-
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedOrder(null);
-
-                  setForm({
-                    rating: 5,
-                    comment: "",
-                  });
-                }}
-                className="flex-1 rounded-xl border py-3 font-bold"
-              >
-
-                Cancel
-
-              </button>
-
-
-              <button
-                type="submit"
-                className="flex-1 rounded-xl bg-slate-900 py-3 font-bold text-white hover:bg-slate-800"
-              >
-
-                Submit
-
-              </button>
-
-            </div>
-
+        <div className="fixed inset-0 z-[70] grid place-items-center bg-black/70 p-4 backdrop-blur-sm" role="dialog" aria-modal="true">
+          <form onSubmit={submitReview} className="surface w-full max-w-md rounded-[16px] p-6 shadow-2xl">
+            <h2 className="text-xl font-black">Review {selectedOrder.productTitle}</h2>
+            <p className="mt-1 text-sm text-[var(--muted)]">Share your experience with this purchase.</p>
+            <label className="mt-5 block"><span className="label">Rating</span><select className="field" value={review.rating} onChange={(event) => setReview({ ...review, rating: event.target.value })}>{[5,4,3,2,1].map((number) => <option key={number} value={number}>{number} Star{number !== 1 ? "s" : ""}</option>)}</select></label>
+            <label className="mt-4 block"><span className="label">Comment</span><textarea required rows="4" className="field" value={review.comment} onChange={(event) => setReview({ ...review, comment: event.target.value })} placeholder="Your experience..." /></label>
+            <div className="mt-5 flex gap-2"><button type="button" onClick={() => setSelectedOrder(null)} className="btn-secondary flex-1">Cancel</button><button type="submit" className="btn-primary flex-1">Submit</button></div>
           </form>
-
         </div>
       )}
+    </div>
+  );
+}
 
+function EmptyState({ Icon, title, copy }) {
+  return (
+    <div className="mt-2 rounded-[16px] border border-dashed border-[var(--border)] py-20 text-center">
+      <Icon className="mx-auto text-[var(--muted)]" size={38} />
+      <b className="mt-5 block">{title}</b>
+      <p className="mt-2 text-sm text-[var(--muted)]">{copy}</p>
     </div>
   );
 }

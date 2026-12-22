@@ -1,7 +1,7 @@
 export default function Loader({ label = "Loading..." }) {
   return (
-    <div className="flex min-h-48 items-center justify-center gap-3 text-sm text-slate-500">
-      <span className="h-5 w-5 animate-spin rounded-full border-2 border-slate-200 border-t-indigo-600" />
+    <div className="container-page flex min-h-64 items-center justify-center gap-3 text-sm font-semibold text-[var(--muted)]">
+      <span className="h-5 w-5 animate-spin rounded-full border-2 border-[var(--border)] border-t-[var(--mint)]" />
       {label}
     </div>
   );
