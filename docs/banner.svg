@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300" role="img" aria-labelledby="title desc">
+<title id="title">Revora</title><desc id="desc">Second-hand marketplace. Give good things a second life.</desc>
+<rect width="1200" height="300" rx="24" fill="#102C28"/><circle cx="1110" cy="20" r="190" fill="#19483D"/><circle cx="1100" cy="290" r="155" fill="#153D35"/>
+<g transform="translate(70 76)" fill="none" stroke="#9DE5B6" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 56 A48 48 0 0 1 93 23 L106 36 M106 12 V36 H82 M108 66 A48 48 0 0 1 27 99 L14 86 M14 110 V86 H38"/></g>
+<g font-family="Arial,Helvetica,sans-serif"><text x="220" y="75" fill="#9DE5B6" font-size="17" letter-spacing="5">SECOND-HAND MARKETPLACE</text><text x="213" y="161" fill="#FFFFFF" font-size="88" font-weight="700">Revora</text><text x="220" y="207" fill="#D1E9DE" font-size="27">Give good things a second life.</text><text x="220" y="254" fill="#9DE5B6" font-size="16" letter-spacing="2">DISCOVER  /  RESELL  /  REUSE</text></g></svg>
