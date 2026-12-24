@@ -4,7 +4,13 @@ export default function ProtectedRoute({ adminOnly = false }) {
   const { user } = useAuth(),
     loc = useLocation();
   if (!user)
-    return <Navigate to="/login" state={{ from: loc.pathname }} replace />;
+    return (
+      <Navigate
+        to="/login"
+        state={{ from: loc.pathname + loc.search }}
+        replace
+      />
+    );
   if (adminOnly && user.role !== "ADMIN")
     return <Navigate to="/products" replace />;
   return <Outlet />;

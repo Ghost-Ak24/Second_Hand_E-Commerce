@@ -4,7 +4,9 @@ const C = createContext(null);
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
     try {
-      return JSON.parse(localStorage.getItem("user"));
+      return localStorage.getItem("token")
+        ? JSON.parse(localStorage.getItem("user"))
+        : null;
     } catch {
       return null;
     }
@@ -13,7 +15,7 @@ export function AuthProvider({ children }) {
     const f = () => {
       sessionStorage.setItem(
         "auth:expired",
-        "Your session expired. Please log in again to continue."
+        "Your session expired. Please log in again to continue.",
       );
       logout();
     };
@@ -21,6 +23,7 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener("auth:expired", f);
   }, []);
   function save(d) {
+    sessionStorage.removeItem("auth:expired");
     const u = { userId: d.userId, name: d.name, email: d.email, role: d.role };
     localStorage.setItem("token", d.token);
     localStorage.setItem("user", JSON.stringify(u));

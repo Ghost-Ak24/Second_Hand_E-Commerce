@@ -57,7 +57,11 @@ async function request(path, options = {}) {
   // Handle errors
   if (!response.ok) {
     // JWT expired / invalid
-    if (response.status === 401 && token && !path.startsWith("/auth/")) {
+    // Spring returns 403 for anonymous reads on these signed-in routes.
+    // Permission failures on admin or seller actions must not log users out.
+    const sessionRejected = response.status === 401 || (response.status === 403 &&
+      !rest.method && ["/wishlist", "/orders/my", "/orders/selling"].includes(path));
+    if (sessionRejected && token && token === localStorage.getItem("token") && !path.startsWith("/auth/")) {
       window.dispatchEvent(new Event("auth:expired"));
     }
 

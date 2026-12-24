@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { Link, BrowserRouter, Routes, Route } from "react-router-dom";
 
 import { AuthProvider } from "./context/AuthContext";
 
@@ -17,48 +17,51 @@ import Profile from "./pages/Profile";
 import AdminCategories from "./pages/AdminCategories";
 
 function NotFound() {
-    return (
-        <div className="container-page py-24 text-center">
-            <b>404 — Page not found</b>
-        </div>
-    );
+  return (
+    <div className="container-page py-24 text-center">
+      <h1 className="gradient text-9xl">404</h1>
+      <h2 className="my-7 text-3xl">Page not found</h2>
+      <Link className="btn-primary" to="/">
+        Return home
+      </Link>
+    </div>
+  );
 }
 
 export default function App() {
-    return (
-        <AuthProvider>
-            <BrowserRouter>
-                <Navbar />
+  return (
+    <AuthProvider>
+      <BrowserRouter>
+        <Navbar />
 
-                <main className="page-shell">
-                    <Routes>
-                        {/* Public routes */}
-                        <Route path="/" element={<Home />} />
-                        <Route path="/products" element={<Products />} />
-                        <Route path="/products/:id" element={<ProductDetails />} />
+        <main className="page-shell">
+          <Routes>
+            {/* Public routes */}
+            <Route path="/" element={<Home />} />
+            <Route path="/products" element={<Products />} />
+            <Route path="/products/:id" element={<ProductDetails />} />
 
-                        <Route path="/login" element={<Auth />} />
-                        <Route path="/register" element={<Auth mode="register" />} />
+            <Route path="/login" element={<Auth />} />
+            <Route path="/register" element={<Auth mode="register" />} />
 
-                        {/* Protected routes */}
-                        <Route element={<ProtectedRoute />}>
-                            <Route path="/sell" element={<Sell />} />
-                            <Route path="/orders" element={<Orders />} />
-                            <Route path="/wishlist" element={<Wishlist />} />
-                            <Route path="/profile" element={<Profile />} />
+            {/* Protected routes */}
+            <Route element={<ProtectedRoute />}>
+              <Route path="/sell" element={<Sell />} />
+              <Route path="/orders" element={<Orders />} />
+              <Route path="/wishlist" element={<Wishlist />} />
+              <Route path="/profile" element={<Profile />} />
+            </Route>
+            <Route element={<ProtectedRoute adminOnly />}>
+              <Route path="/admin/categories" element={<AdminCategories />} />
+            </Route>
 
-                        </Route>
-                        <Route element={<ProtectedRoute adminOnly />}>
-                            <Route path="/admin/categories" element={<AdminCategories />} />
-                        </Route>
+            {/* 404 */}
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </main>
 
-                        {/* 404 */}
-                        <Route path="*" element={<NotFound />} />
-                    </Routes>
-                </main>
-
-                <Footer />
-            </BrowserRouter>
-        </AuthProvider>
-    );
+        <Footer />
+      </BrowserRouter>
+    </AuthProvider>
+  );
 }
